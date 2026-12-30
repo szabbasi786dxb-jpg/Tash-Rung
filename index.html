@@ -240,6 +240,8 @@ function show(d){
 const field='style="font:inherit;width:100%;margin:6px 0;padding:6px;border-radius:8px;text-align:center"';
 modal(`<b>رنگ آن لائن</b><input id="nm" placeholder="آپ کا نام" maxlength="14" ${field}><button id="mk">کمرہ بنائیں</button><input id="cd" placeholder="کمرے کا کوڈ" inputmode="numeric" ${field}><button id="jn">شامل ہوں</button><p id="er"></p>`);
 const err=e=>{$('er').textContent='مسئلہ: '+(e.message||e)};
+/* دعوتی لنک سے آنے والا: کوڈ پہلے سے بھرا ہوا */
+const inv=new URLSearchParams(location.search).get('room');
 async function connect(){
  if(!db){firebase.initializeApp(CONFIG);uid=(await firebase.auth().signInAnonymously()).user.uid;db=firebase.database()}
  return $('nm').value.trim().slice(0,14)||'کھلاڑی';
@@ -248,7 +250,7 @@ $('mk').onclick=async()=>{try{
  const name=await connect(),code=String(Math.floor(100000+Math.random()*900000));
  room=db.ref('rooms/'+code);await room.child('host').set(uid);
  [name,'کمپیوٹر ۱','کمپیوٹر ۲','کمپیوٹر ۳'].forEach((n,i)=>NAMES[i]=n);
- modal(`کمرے کا کوڈ<h1>${code}</h1><p id="who"></p><button id="go">کھیل شروع کریں</button>`);
+ modal(`کمرے کا کوڈ<h1>${code}</h1><p id="who"></p><button id="sh">لنک کاپی کریں</button> <button id="go">کھیل شروع کریں</button>`);
  let started=false;
  room.child('seats').on('value',s=>{const v=s.val()||{};if(started)return;
   for(let i=1;i<4;i++)if(v['s'+i]){human[i]=1;NAMES[i]=String(v['s'+i].name)}
@@ -256,19 +258,23 @@ $('mk').onclick=async()=>{try{
  room.child('moves').on('value',s=>{const m=asking&&(s.val()||{})['s'+asking.seat];
   if(m&&m.id===asking.id){const a=asking;asking=null;a.res(m.v)}});
  $('go').onclick=()=>{started=true;start()};
+ $('sh').onclick=()=>{const url=location.origin+location.pathname+'?room='+code;
+  navigator.clipboard.writeText(url).then(()=>$('sh').textContent='لنک کاپی ہو گیا').catch(()=>prompt('یہ لنک کاپی کریں',url))};
 }catch(e){err(e)}};
-$('jn').onclick=async()=>{try{
+async function join(){try{
  const name=(await connect()).replace(/[<>&"']/g,''),code=$('cd').value.trim();
  if(!/^\d{6}$/.test(code))throw '6 ہندسوں کا کوڈ لکھیں';
  room=db.ref('rooms/'+code);
  if(!(await room.child('host').get()).exists())throw 'کمرہ نہیں ملا';
  const v=(await room.child('seats').get()).val()||{};
  me=[1,2,3].find(i=>v['s'+i]&&v['s'+i].uid===uid)||0;
- for(const i of [2,1,3]){if(me)break;if(!v['s'+i])try{await room.child('seats/s'+i).set({uid,name});me=i}catch(e){}}
+ for(const i of [2,1,3]){if(me)break;if(!v['s'+i])try{await room.child('seats/s'+i).set({uid,name:inv?'دوست '+['۱','۲','۳'][i-1]:name});me=i}catch(e){}}
  if(!me)throw 'کمرہ بھر چکا ہے';
  $('new').hidden=true;modal('شامل ہو گئے۔ میزبان کے شروع کرنے کا انتظار کریں۔');
  room.child('views/s'+me).on('value',s=>s.val()&&show(JSON.parse(s.val())),err);
-}catch(e){err(e)}};
+}catch(e){err(e)}}
+$('jn').onclick=join;
+if(/^\d{6}$/.test(inv)){modal('شامل ہو رہے ہیں…<p id="er"></p><input id="nm" hidden><input id="cd" hidden value="'+inv+'">');$('jn')||setTimeout(join,0)}
 </script>
 </body>
 </html>
