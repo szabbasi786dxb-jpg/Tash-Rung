@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>رنگ – تاش کی گیم</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="رنگ">
+<meta name="claude:search" content="رنگ (Rang) تاش کی موبائل گیم: ایک کھلاڑی تین کمپیوٹر کھلاڑیوں کے ساتھ دو دو کی ٹیم میں کھیلتا ہے، رنگ چنتا ہے اور ساریں جیتتا ہے۔ سبز میز، اردو انٹرفیس۔ Pakistani Rang / Court Piece trick-taking card game.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--rail:#4a2c17;--felt:#12704a;--deep:#0a4a32;--ink:#f7f1df;--gold:#e8bc55;--card:#fffdf6;--red:#c3202f;--black:#17201c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--deep);color:var(--ink);font-family:'Noto Naskh Arabic',serif;overflow:hidden;user-select:none}
+#app{height:100%;max-width:520px;margin:auto;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 10px;background:var(--rail);border-bottom:2px solid var(--gold);font-size:14px;text-align:center}
+header button{padding:4px 7px;font-size:12px}
+header b{font-size:19px;color:var(--gold)}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;background:var(--gold);color:var(--black);padding:6px 14px;font-weight:700}
+#table{flex:1;position:relative;direction:ltr;margin:6px;border:8px solid var(--rail);border-radius:42px;background:radial-gradient(ellipse,var(--felt),var(--deep));min-height:270px}
+.seat{position:absolute;text-align:center;font-size:13px;direction:rtl;width:80px}
+.seat span{display:block;border-radius:8px;padding:1px 4px}
+.seat.turn span{background:var(--gold);color:var(--black)}
+.back{display:inline-block;width:22px;height:32px;border-radius:4px;border:2px solid var(--card);background:repeating-linear-gradient(45deg,#8c1d2c 0 3px,#6b1421 3px 6px)}
+.backs .back{margin-left:-17px}.backs .back:first-child{margin:0}
+#s2{top:6px;left:calc(50% - 40px)}#s1{right:2px;top:calc(50% - 44px)}#s3{left:2px;top:calc(50% - 44px)}#s0{bottom:4px;left:calc(50% - 40px)}
+#msg{position:absolute;left:8%;right:8%;top:calc(50% - 16px);text-align:center;direction:rtl;font-size:15px;pointer-events:none;text-shadow:0 1px 4px #000;z-index:3}
+.card{width:52px;height:76px;border-radius:7px;background:var(--card);color:var(--black);box-shadow:0 2px 5px #0007;direction:ltr;text-align:left;padding:2px 4px;font:700 18px/1 Georgia,serif;position:relative;flex:none}
+.card i{display:block;font-style:normal;font-size:16px}
+.card u{position:absolute;right:4px;bottom:3px;text-decoration:none;font-size:30px}
+.card.red{color:var(--red)}
+.play{position:absolute;z-index:2}
+.back.pile{width:40px;height:58px;margin:9px 0 0 6px;box-shadow:0 2px 5px #0008;z-index:1}
+#hand{position:relative;height:104px;direction:ltr;margin:0 8px 4px}
+#hand .card{position:absolute;bottom:4px;transition:left .25s,bottom .15s,filter .2s}
+#hand .card.ok{bottom:16px;cursor:pointer}
+#hand .card.no{filter:brightness(.55)}
+.modal{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:#0008;border-radius:34px;direction:rtl;text-align:center}
+.box{background:var(--rail);border:2px solid var(--gold);border-radius:16px;padding:14px;max-width:270px}
+.box div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.suit{background:var(--card);font-size:18px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div>آپ کی ٹیم<br><b id="t0">0</b> ساریں</div><div><div id="trump">حکم: —</div><small id="score"></small><br><button id="new">نئی گیم</button> <button id="mus"></button> <button id="voc"></button></div><div>مخالف ٹیم<br><b id="t1">0</b> ساریں</div></header>
+<div id="table">
+<div class="seat" id="s0"><span>آپ</span></div>
+<div class="seat" id="s1"></div><div class="seat" id="s2"></div><div class="seat" id="s3"></div>
+<div id="msg"></div>
+<div id="pile" style="position:absolute;bottom:32px;left:0;right:0;text-align:center;font-size:13px;direction:rtl;color:var(--gold)"></div>
+<div class="modal" id="modal"><div class="box" id="box"></div></div>
+</div>
+<div id="hand"></div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const SYM=['♠','♥','♣','♦'],SN=['اسپیڈ','پان','چڑیا','اینٹ'],NAMES=['آپ','کمپیوٹر ۱','آپ کا ساتھی','کمپیوٹر ۲'];
+const $=id=>document.getElementById(id),fast=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let gen=0,hands,trump,trick,tricks,played,turn,caller=0,pick=null,over=true,wins=[0,0],kots=[0,0],senior=-1,pile=0;
+try{const d=JSON.parse(localStorage.getItem('rang'));if(d){wins=d.w;kots=d.k;caller=d.c}}catch(e){}
+
+const face=c=>{const e=document.createElement('div');e.className='card'+(c.s%2?' red':'');e.innerHTML=(({11:'J',12:'Q',13:'K',14:'A'})[c.r]||c.r)+'<i>'+SYM[c.s]+'</i><u>'+SYM[c.s]+'</u>';return e};
+async function sleep(ms){const g=gen;await new Promise(r=>setTimeout(r,ms));if(g!==gen)throw 'stop'}
+function say(t){$('msg').textContent=t;msg=t;share()}
+
+/* قواعد */
+const legal=h=>{if(!trick.length)return h;const f=h.filter(c=>c.s===trick[0].c.s);return f.length?f:h};
+const beats=(a,b)=>a.s===b.s?a.r>b.r:a.s===trump;
+const winner=()=>trick.reduce((w,x)=>beats(x.c,w.c)?x:w);
+
+/* کمپیوٹر: صرف اپنے پتے اور کھیلے جا چکے پتے دیکھتا ہے */
+function isTop(c,h){for(let r=c.r+1;r<=14;r++){const k=c.s*20+r;if(!played.has(k)&&!h.some(x=>x.s===c.s&&x.r===r))return false}return true}
+const val=c=>c.r+(c.s===trump?20:0);
+const low=a=>a.reduce((m,c)=>val(c)<val(m)?c:m);
+function ai(p){
+ const h=hands[p],L=legal(h);
+ if(!trick.length){
+  const top=L.find(c=>c.s!==trump&&isTop(c,h));if(top)return top;
+  const tr=L.filter(c=>c.s===trump);
+  const tt=tr.find(c=>isTop(c,h));if(tt&&(tr.length>=4||tr.length===L.length))return tt;
+  const side=L.filter(c=>c.s!==trump);if(!side.length)return low(L);
+  const n=c=>side.filter(x=>x.s===c.s).length;
+  return side.sort((a,b)=>n(b)-n(a)||a.r-b.r)[0];
+ }
+ const w=winner(),can=L.filter(c=>beats(c,w.c)),lead=trick[0].c.s,last=trick.length===3;
+ const sure=can.find(c=>c.s===lead&&c.s!==trump&&isTop(c,h));
+ if(w.p%2===p%2){
+  /* ساتھی سینئر ہو تو اسے نہ کاٹو؛ خود سینئر ہو تو سر اٹھانے کی کوشش */
+  if(w.p===senior&&w.p!==p)return low(L);
+  if(p===senior&&played.size-trick.length>=8&&can.length&&(last||sure))return last?low(can):sure;
+  if(!last&&sure&&w.c.s===lead&&w.c.r<11&&!isTop(w.c,h))return sure;
+  return low(L);
+ }
+ if(!can.length)return low(L);
+ if(last)return low(can);
+ if(sure)return sure;
+ if(trick.length===1&&can[0].s===lead&&can[0].s!==trump)return low(L);
+ return low(can);
+}
+
+/* ڈسپلے */
+function render(){
+ for(let p=1;p<4;p++){const n=hands[p].length;$('s'+p).innerHTML='<span>'+NAMES[p]+'</span><div class="backs">'+'<i class="back"></i>'.repeat(Math.min(n,6))+'</div>'+n+' پتے'}
+ for(let p=0;p<4;p++)$('s'+p).classList.toggle('turn',!over&&p===turn);
+ const order=[0,1,2,3];
+ hands[0].sort((a,b)=>(a.s===trump?-1:order[a.s])-(b.s===trump?-1:order[b.s])||b.r-a.r);
+ const box=$('hand'),n=hands[0].length,W=box.clientWidth,step=n>1?Math.min(46,(W-52)/(n-1)):0,start=(W-52-step*(n-1))/2;
+ const ok=pick?legal(hands[0]):[];
+ box.innerHTML='';
+ hands[0].forEach((c,i)=>{const e=face(c);e.style.left=start+i*step+'px';
+  if(pick){e.classList.add(ok.includes(c)?'ok':'no');if(ok.includes(c))e.onclick=()=>{const f=pick;pick=null;f(c)}}
+  box.appendChild(e)});
+ $('pile').textContent=pile?'میز پر ساریں: '+pile+' | سینئر: '+NAMES[senior]:'';
+ $('t0').textContent=tricks[0];$('t1').textContent=tricks[1];
+ $('trump').textContent=trump<0?'حکم: —':'حکم: '+SYM[trump]+' '+SN[trump];
+ $('score').textContent='جیتی گیمز '+wins[0]+' : '+wins[1]+' | کوٹ '+kots[0]+' : '+kots[1];
+ share();
+}
+const offset=p=>{const t=$('table');return [[0,t.clientHeight/2],[t.clientWidth/2-40,0],[0,-t.clientHeight/2+40],[-t.clientWidth/2+40,0]][p]};
+const SLOT=[[0,62],[66,0],[0,-62],[-66,0]];
+const at=(x,y)=>`translate(${x}px,${y}px)`;
+function fly(el,from,to,ms){
+ el.classList.add('play');el.style.left='calc(50% - 26px)';el.style.top='calc(50% - 38px)';
+ el.style.transform=at(...to);$('table').appendChild(el);
+ el.animate([{transform:at(...from)},{transform:at(...to)}],{duration:fast?1:ms,easing:'ease-out'});
+ return el;
+}
+async function deal(p,n,all){
+ for(let i=0;i<n;i++){
+  const b=document.createElement('i');b.className='back';fly(b,[0,0],offset(p),260);
+  setTimeout(()=>b.remove(),260);
+  await sleep(70);hands[p].push(all.pop());render();
+ }
+}
+function modal(html){$('box').innerHTML=html;$('modal').style.display=html?'flex':'none'}
+
+/* کھیل */
+async function game(){
+ gen++;modal('');pick=null;over=false;
+ document.querySelectorAll('.play,#table>.back').forEach(e=>e.remove());
+ const deck=[];for(let s=0;s<4;s++)for(let r=2;r<=14;r++)deck.push({s,r});
+ for(let i=51;i>0;i--){const j=Math.random()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]]}
+ hands=[[],[],[],[]];trump=-1;trick=[];tricks=[0,0];played=new Set();turn=caller;senior=-1;pile=0;render();
+ say(NAMES[caller]+': پہلے پانچ پتے');
+ await deal(caller,5,deck);
+ if(caller===0){
+  say('');
+  trump=await new Promise(res=>{
+   modal('اپنے پانچ پتے دیکھ کر رنگ بولیں<div>'+SN.map((n,s)=>`<button class="suit" data-s="${s}" style="color:var(--${s%2?'red':'black'})">${SYM[s]} ${n}</button>`).join('')+'</div>');
+   $('box').querySelectorAll('button').forEach(b=>b.onclick=()=>res(+b.dataset.s));
+  });
+  modal('');
+ }else if(human[caller]){
+  say(NAMES[caller]+' رنگ بول رہا ہے');trump=await remote(caller,'trump');
+ }else{
+  await sleep(800);
+  const sc=[0,1,2,3].map(s=>hands[caller].filter(c=>c.s===s).reduce((a,c)=>a+10+c.r,0));
+  trump=sc.indexOf(Math.max(...sc));
+ }
+ say(NAMES[caller]+' کا رنگ: '+SYM[trump]+' '+SN[trump]);render();await sleep(1200);
+ for(let k=0;k<4;k++){const p=(caller+k)%4;await deal(p,13-hands[p].length,deck)}
+ let kotTold=false;
+ while(true){
+  trick=[];const cards=[];
+  for(let k=0,lead=turn;k<4;k++){
+   turn=(lead+k)%4;render();
+   let c;
+   if(turn===0){say(NAMES[0]+' کی باری');c=await new Promise(res=>{pick=res;render()})}
+   else if(human[turn]){say(NAMES[turn]+' کی باری');const v=await remote(turn,'card');c=legal(hands[turn]).find(x=>x.s*20+x.r===v)||ai(turn)}
+   else{say('');await sleep(650);c=ai(turn)}
+   hands[turn].splice(hands[turn].indexOf(c),1);played.add(c.s*20+c.r);trick.push({p:turn,c});
+   cards.push(fly(face(c),offset(turn),SLOT[turn],320));render();say('');
+  }
+  const w=winner().p,t=w%2,no=played.size/4;pile++;turn=w;
+  /* ڈبل سر: لگاتار دو بار سینئر، پہلی بار کم از کم تیسری سار پر؛ آخری سار پر باقی ڈھیر */
+  const lift=no===13||(no>=3&&w===senior);
+  await sleep(450);
+  if(lift){say(NAMES[w]+' نے سر اٹھا لی: '+pile+' ساریں');tricks[t]+=pile;pile=0;senior=-1}
+  else{senior=w;say(NAMES[w]+' سینئر، سار میز پر رہی')}
+  render();await sleep(1000);
+  const pos=e=>[...e.style.transform.matchAll(/(-?[\d.]+)px/g)].map(m=>+m[1]);
+  const spot=[(pile-1)*3-15,pile%2?-3:3];
+  /* سر اٹھے تو میز کا سارا ڈھیر جیتنے والے کے پاس، ورنہ سر وہیں پڑی رہے */
+  const moving=lift?[...document.querySelectorAll('.pile'),...cards]:cards;
+  moving.forEach(e=>fly(e,pos(e),lift?offset(w):spot,380));
+  await sleep(380);moving.forEach(e=>e.remove());
+  if(!lift){const b=document.createElement('i');b.className='back pile';fly(b,spot,spot,1)}
+  trick=[];render();
+  const lead=tricks[0]>=7?0:tricks[1]>=7?1:-1;
+  /* 7 ساروں پر فیصلہ؛ مخالف کی 0 ہوں تو کوٹ کے لیے کھیل جاری */
+  if(lead>=0&&(tricks[1-lead]>0||tricks[lead]===13)){finish(lead,tricks[lead]===13);return}
+  if(lead>=0&&!kotTold){kotTold=true;say(team(lead)+' جیت گئی! اب کوٹ کی کوشش');await sleep(1800)}
+ }
+}
+function finish(t,kot){
+ over=true;wins[t]++;if(kot)kots[t]++;
+ if(caller%2!==t)caller=(caller+1)%4;
+ try{localStorage.setItem('rang',JSON.stringify({w:wins,k:kots,c:caller}))}catch(e){}
+ render();say(team(t)+' فاتح'+(kot?' (کوٹ)':''));
+ modal(`<b>${kot?'کوٹ! ':''}${team(t)} فاتح</b><br>ساریں ${tricks[t]} : ${tricks[1-t]}<br>اگلا رنگ: ${NAMES[caller]}<br><button id="next">اگلی گیم</button>`);
+ $('next').onclick=start;
+}
+const start=()=>game().catch(e=>{if(e!=='stop')throw e});
+$('new').onclick=()=>{if(!me&&room&&hands)start()};
+addEventListener('resize',()=>hands&&render());
+/* آن لائن: میزبان کا فون کھیل چلاتا ہے، ہر کھلاڑی کو صرف اس کے اپنے پتے بھیجتا ہے */
+const CONFIG={apiKey:"AIzaSyB0MpNXPZmlyBncGAXZcGCryLZ347lpxcg",authDomain:"tash-rung.firebaseapp.com",databaseURL:"https://tash-rung-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"tash-rung",appId:"1:283803024638:web:2c718524d54d06636039af"};
+let db,uid,room,me=0,human=[1,0,0,0],msg='',asking=null,askId=0,timer=0,done=0;
+const team=t=>NAMES[t]+' اور '+NAMES[t+2];
+function remote(seat,type){return new Promise(res=>{asking={seat,type,id:Date.now()+'-'+(++askId),res};share()})}
+function share(){
+ if(!room||me||!hands||timer)return;
+ timer=setTimeout(()=>{timer=0;for(let s=1;s<4;s++)if(human[s])room.child('views/s'+s).set(JSON.stringify({
+  names:NAMES,h:hands[s],n:hands.map(x=>x.length),trump,tricks,pile,senior,turn,trick,msg,over,wins,kots,
+  ask:asking&&asking.seat===s?{type:asking.type,id:asking.id}:null}))},40);
+}
+function show(d){
+ const rel=p=>(p-me+4)%4,side=a=>me%2?[a[1],a[0]]:a;
+ d.names.forEach((n,p)=>NAMES[rel(p)]=n);
+ hands=[0,1,2,3].map(i=>i?Array(d.n[(i+me)%4]).fill({}):d.h);
+ ({trump,pile,over}=d);tricks=side(d.tricks);wins=side(d.wins);kots=side(d.kots);
+ turn=rel(d.turn);senior=d.senior<0?-1:rel(d.senior);trick=d.trick.map(x=>({p:rel(x.p),c:x.c}));
+ const a=d.ask&&d.ask.id!==done?d.ask:null;
+ const send=v=>{done=a.id;pick=null;modal('');room.child('moves/s'+me).set({id:a.id,v})};
+ pick=a&&a.type==='card'?c=>{send(c.s*20+c.r);hands[0].splice(hands[0].indexOf(c),1);render()}:null;
+ document.querySelectorAll('.play').forEach(e=>e.remove());
+ trick.forEach(x=>fly(face(x.c),SLOT[x.p],SLOT[x.p],1));
+ for(let i=0;i<pile;i++){const b=document.createElement('i');b.className='back pile';const s=[i*3-15,i%2?3:-3];fly(b,s,s,1)}
+ render();$('msg').textContent=d.msg;
+ if(a&&a.type==='trump'){modal('رنگ بولیں<div>'+SN.map((n,s)=>`<button class="suit" style="color:var(--${s%2?'red':'black'})">${SYM[s]} ${n}</button>`).join('')+'</div>');
+  $('box').querySelectorAll('button').forEach((b,s)=>b.onclick=()=>send(s))}
+ else modal('');
+}
+const field='style="font:inherit;width:100%;margin:6px 0;padding:6px;border-radius:8px;text-align:center"';
+modal(`<b>رنگ آن لائن</b><input id="nm" placeholder="آپ کا نام" maxlength="14" ${field}><button id="mk">کمرہ بنائیں</button><input id="cd" placeholder="کمرے کا کوڈ" inputmode="numeric" ${field}><button id="jn">شامل ہوں</button><p id="er"></p>`);
+const err=e=>{$('er').textContent='مسئلہ: '+(e.message||e)};
+/* دعوتی لنک سے آنے والا: کوڈ پہلے سے بھرا ہوا */
+const inv=new URLSearchParams(location.search).get('room');
+async function connect(){
+ if(!db){firebase.initializeApp(CONFIG);uid=(await firebase.auth().signInAnonymously()).user.uid;db=firebase.database()}
+ return $('nm').value.trim().slice(0,14)||'کھلاڑی';
+}
+$('mk').onclick=async()=>{try{
+ const name=await connect(),code=String(Math.floor(100000+Math.random()*900000));
+ room=db.ref('rooms/'+code);await room.child('host').set(uid);
+ [name,'کمپیوٹر ۱','کمپیوٹر ۲','کمپیوٹر ۳'].forEach((n,i)=>NAMES[i]=n);
+ modal(`کمرے کا کوڈ<h1>${code}</h1><p id="who"></p><button id="sh">لنک کاپی کریں</button> <button id="go">کھیل شروع کریں</button>`);
+ let started=false;
+ room.child('seats').on('value',s=>{const v=s.val()||{};if(started)return;
+  for(let i=1;i<4;i++)if(v['s'+i]){human[i]=1;NAMES[i]=String(v['s'+i].name)}
+  $('who').textContent=[1,2,3].map(i=>NAMES[i]+(i===2?' (آپ کا ساتھی)':'')).join('، ')});
+ room.child('moves').on('value',s=>{const m=asking&&(s.val()||{})['s'+asking.seat];
+  if(m&&m.id===asking.id){const a=asking;asking=null;a.res(m.v)}});
+ $('go').onclick=()=>{started=true;start()};
+ $('sh').onclick=()=>{const url=location.origin+location.pathname+'?room='+code;
+  navigator.clipboard.writeText(url).then(()=>$('sh').textContent='لنک کاپی ہو گیا').catch(()=>prompt('یہ لنک کاپی کریں',url))};
+}catch(e){err(e)}};
+async function join(){try{
+ const name=(await connect()).replace(/[<>&"']/g,''),code=$('cd').value.trim();
+ if(!/^\d{6}$/.test(code))throw '6 ہندسوں کا کوڈ لکھیں';
+ room=db.ref('rooms/'+code);
+ if(!(await room.child('host').get()).exists())throw 'کمرہ نہیں ملا';
+ const v=(await room.child('seats').get()).val()||{};
+ me=[1,2,3].find(i=>v['s'+i]&&v['s'+i].uid===uid)||0;
+ for(const i of [2,1,3]){if(me)break;if(!v['s'+i])try{await room.child('seats/s'+i).set({uid,name:inv?'دوست '+['۱','۲','۳'][i-1]:name});me=i}catch(e){}}
+ if(!me)throw 'کمرہ بھر چکا ہے';
+ $('new').hidden=true;modal('شامل ہو گئے۔ میزبان کے شروع کرنے کا انتظار کریں۔');
+ room.child('views/s'+me).on('value',s=>s.val()&&show(JSON.parse(s.val())),err);
+}catch(e){err(e)}}
+$('jn').onclick=join;
+if(/^\d{6}$/.test(inv)){modal('شامل ہو رہے ہیں…<p id="er"></p><input id="nm" hidden><input id="cd" hidden value="'+inv+'">');$('jn')||setTimeout(join,0)}
+</script>
+<script>
+/* آواز اور میوزک: سب فون پر ہی بنتا ہے، کوئی الگ فائل نہیں */
+let ac,musicOn=true,voiceOn=true,beat=0,oldTrick=0,oldCards=0,myTurn=false,lastMsg='';
+try{musicOn=localStorage.getItem('rangM')!=='0';voiceOn=localStorage.getItem('rangV')!=='0'}catch(e){}
+function tone(f,dur,vol,type,wait){
+ if(!ac||ac.state!=='running')return;
+ const t=ac.currentTime+(wait||0),o=ac.createOscillator(),g=ac.createGain();
+ o.type=type||'sine';o.frequency.value=f;
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur);
+}
+const fx=(notes,vol)=>{if(voiceOn)notes.forEach((f,i)=>tone(f,.18,vol||.12,'triangle',i*.1))};
+/* ہلکی دھن */
+const TUNE=[262,0,330,392,440,0,392,330,294,0,349,440,392,0,330,294];
+setInterval(()=>{if(!musicOn||document.hidden)return;const f=TUNE[beat++%TUNE.length];
+ if(f)tone(f,.55,.035);if(beat%4===1)tone(131,1.4,.03)},380);
+/* فون کی ہندی آواز اردو بول چال صاف بولتی ہے */
+function speak(t){
+ if(!voiceOn||!window.speechSynthesis)return;
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(t);u.lang='hi-IN';u.rate=.95;speechSynthesis.speak(u);
+}
+const HS=['हुकम','पान','चिड़ी','ईंट'];
+new MutationObserver(()=>{
+ const m=$('msg').textContent;if(m===lastMsg)return;lastMsg=m;
+ if(m.includes('سر اٹھا لی')){fx([392,523,659]);speak('सर उठा ली!')}
+ else if(m.includes('کا رنگ: '))speak('रंग है '+HS[trump]);
+ else if(m.includes('کوٹ کی کوشش'))speak('जीत गए! अब कोट की कोशिश');
+ else if(m.includes('فاتح')){fx([523,659,784,1047],.18);speak(m.includes('(کوٹ)')?'कोट! मुबारक हो':'गेम ख़त्म! मुबारक हो')}
+}).observe($('msg'),{childList:true,characterData:true,subtree:true});
+new MutationObserver(()=>{if($('modal').style.display==='flex'&&$('box').querySelector('.suit'))speak('रंग बोलिए')})
+ .observe($('box'),{childList:true});
+const oldRender=render;
+render=function(){
+ oldRender();
+ const n=trick.length,c=hands.reduce((a,h)=>a+h.length,0);
+ if(n>oldTrick)fx([180],.2);
+ if(c>oldCards)fx([600],.05);
+ if(pick&&!myTurn)speak('आपकी बारी');
+ oldTrick=n;oldCards=c;myTurn=!!pick;
+};
+/* آئی فون پر آواز پہلی بار چھونے کے بعد ہی چلتی ہے */
+let spoke=false;
+addEventListener('click',()=>{
+ ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+ if(ac.state!=='running')ac.resume();
+ if(!spoke&&window.speechSynthesis){spoke=true;speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}
+},true);
+function labels(){$('mus').textContent='🎵 '+(musicOn?'آن':'بند');$('voc').textContent='🔊 '+(voiceOn?'آن':'بند')}
+const keep=(k,v)=>{try{localStorage.setItem(k,v?'1':'0')}catch(e){}};
+$('mus').onclick=()=>{musicOn=!musicOn;keep('rangM',musicOn);labels()};
+$('voc').onclick=()=>{voiceOn=!voiceOn;keep('rangV',voiceOn);if(!voiceOn&&window.speechSynthesis)speechSynthesis.cancel();labels()};
+labels();
+</script>
+</body>
+</html>
